@@ -343,6 +343,7 @@
     /* ---------------- storage ---------------- */
     var LS_KEY = "wt-shareable-v1";
     var LS_DRAFT = "wt-shareable-draft";
+    var LS_MUSE_SYNC = "wt-muse-sync";
     function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
     function blankState(){ return { customExercises:[], routines:[], workouts:[], measurements:[], exerciseNotes:{}, prefs:{sound:true, vibrate:true} }; }
     function normalizeState(s){
@@ -781,8 +782,13 @@ function workoutRow(w){
     + '<span class="s" style="display:block">'+esc(detail)+'</span></span><span class="chev">›</span></button>';
 }
 function dataCard(){
+  var lastSync = null; try{ lastSync = localStorage.getItem(LS_MUSE_SYNC); }catch(e){}
+  var lastSyncHtml = lastSync ? '<p class="sub" style="margin-top:8px">Last sent to Muse: ' + esc(new Date(lastSync).toLocaleString()) + '</p>' : '';
   return '<div class="sectionlabel">Your data</div><div class="card"><h3>Stored on this device</h3>'
     + '<p class="sub" style="margin-bottom:12px">Your workouts live in this browser — no account, nothing uploaded. Back up before switching phones or clearing browser data.</p>'
+    + '<button class="btn" style="width:100%;margin-bottom:10px" onclick="syncToMuse()">Send to Muse</button>'
+    + '<p class="sub" style="margin-bottom:12px">One tap opens the share sheet with your full backup attached — pick Muse and send it. Nothing leaves this device until you tap Send to Muse.</p>'
+    + lastSyncHtml
     + '<div class="grid2"><button class="btn secondary" onclick="exportBackup()">Export backup</button>'
     + '<button class="btn secondary" onclick="importBackup()">Import backup</button>'
     + '<button class="btn secondary" onclick="exportCsv()">Export CSV</button>'
@@ -2242,6 +2248,25 @@ function download(name, text, type){
 function exportBackup(){
   download("mooscles-backup.json", JSON.stringify({ app:"mooscles", version:1, exportedAt:new Date().toISOString(), data:S }, null, 2), "application/json");
   toast("Backup downloaded");
+}
+function syncToMuse(){
+  var json = JSON.stringify({ app:"mooscles", version:1, exportedAt:new Date().toISOString(), data:S }, null, 2);
+  var file = null;
+  try{ file = new File([json], "mooscles-backup.json", { type:"application/json" }); }catch(e){ file = null; }
+  if(file && navigator.share && navigator.canShare && navigator.canShare({ files:[file] })){
+    navigator.share({ files:[file], title:"Mooscles backup", text:"My Mooscles workout backup — send this to Muse so it can plan from my latest workouts." }).then(function(){
+      try{ localStorage.setItem(LS_MUSE_SYNC, new Date().toISOString()); }catch(e){}
+      toast("Sent — pick Muse in the share sheet");
+      render();
+    }).catch(function(err){
+      if(err && err.name === "AbortError"){ return; }
+      exportBackup();
+      toast("Sharing isn't available here — backup downloaded instead, attach it in Muse");
+    });
+    return;
+  }
+  exportBackup();
+  toast("Sharing isn't available in this browser — backup downloaded, attach it in Muse");
 }
 var pendingImport = null;
 function importBackup(){ pendingImport = "json"; var fi=document.getElementById("fileInput"); fi.value=""; fi.click(); }
