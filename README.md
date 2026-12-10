@@ -37,6 +37,9 @@ It follows your system light / dark setting.
   with a weight-trend chart
 - **Backup & transfer** — export/import a JSON backup (`mooscles-backup.json`),
   and export or import CSV so you can move data in or out
+- **Send to Muse** — one tap in Train → Your data shares the full backup
+  (`mooscles-backup.json`) via the share sheet, so Muse can plan from
+  your latest workouts; nothing leaves the device until you tap it
 
 ## Host it yourself
 
